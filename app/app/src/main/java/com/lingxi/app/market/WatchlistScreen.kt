@@ -521,6 +521,11 @@ private fun TrendPanel(
                     )
                 }
             }
+            Text(
+                "组内排名 · 共 ${ranking.size} 只（每只含理由）",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 biasLabel?.let {
                     Text(
@@ -543,6 +548,13 @@ private fun TrendPanel(
                 summary.ifBlank { "暂无结论" },
                 style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
             )
+            if (ranking.isEmpty()) {
+                Text(
+                    "暂无个股排名，请重新生成",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
             ranking.forEach { r ->
                 val trendLabel = when (r.trend) {
                     "up" -> "偏强"
@@ -554,12 +566,18 @@ private fun TrendPanel(
                     "down" -> QuoteColors.Down
                     else -> MaterialTheme.colorScheme.onSurfaceVariant
                 }
-                Column(modifier = Modifier.padding(top = 4.dp)) {
-                    Row {
+                Column(modifier = Modifier.padding(top = 6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             "#${r.rank} ${r.name.ifBlank { r.symbol }}",
                             fontWeight = FontWeight.Medium,
                             modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            r.symbol,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(end = 8.dp),
                         )
                         Text(
                             trendLabel,
@@ -568,9 +586,14 @@ private fun TrendPanel(
                         )
                     }
                     Text(
-                        r.reason,
-                        style = MaterialTheme.typography.bodySmall,
+                        r.reason.ifBlank { "暂无理由" },
+                        style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(top = 6.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
                     )
                 }
             }

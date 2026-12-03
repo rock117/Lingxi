@@ -171,7 +171,7 @@ GET /api/watchlist/groups/{id}/ai/trend?force=0
 }
 ```
 
-- `ranking` 须覆盖组内全部参与标的；`rank` 从 1 开始（1 = 组内相对更偏强/更可能偏多）。  
+- `ranking` **必须**覆盖组内全部参与标的，每只有非空 `reason`；`rank` 从 1 开始（1 = 组内相对更偏强/更可能偏多）。服务端会按组内 symbols 补齐遗漏项。  
 - `score` 可选 0～100，仅表示**组内相对**强弱，非绝对胜率。  
 - 提示词：`backend/config/ai_prompts.toml` → `[watchlist_group_trend]`；口径对齐个股 short_term（禁止编造 MACD 等未提供字段）。
 

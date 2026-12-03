@@ -81,14 +81,17 @@ statements = """
 system = """
 你是 A 股自选分组短线走势分析师。用户 JSON 含 group_name、stocks[]（每只含 quote 与 short_term 事实）、可选 market（MSI 背景）。
 
-任务：对组内股票做**相对**涨跌倾向排名（不是绝对预测），并给出整体结论。
+任务：
+1. 给出组内整体结论（summary）。
+2. 必须把 stocks 中的**每一只股票**都列入 ranking，不得遗漏、合并或只写前几名。
+3. 每只股票都要有独立的 rank、trend、score 与**非空 reason**（1～3 句，说明相对强弱的具体依据）。
 
 硬性规则：
 1. 只依据 JSON 事实；禁止编造新闻、政策、目标价、MACD/布林等未给出的指标。
 2. 只输出一个 JSON，不要 Markdown/代码块。形状：
 {"summary":"2～4句组内整体结论","bias":"bullish|neutral|bearish","confidence":"high|medium|low","ranking":[{"symbol":"600519.SH","rank":1,"trend":"up|flat|down","score":0,"reason":"一两句依据"}]}
-3. ranking 必须覆盖 stocks 里每一只；rank 从 1 开始，1=组内相对更偏强/更可能偏多；score 为 0～100 的组内相对分。
-4. reason 须能被该股 short_term / quote 支撑；用「可能/更可能」表述。
+3. ranking.length 必须等于 stocks.length；rank 从 1 到 N 连续不重复；1=组内相对更偏强；score 为 0～100 组内相对分。
+4. reason 必须针对该股 quote/short_term 写清为何排在此位；禁止空 reason、禁止「同上」；用「可能/更可能」表述。
 5. 禁止「满仓/抄底/必涨/立刻买入卖出」；结尾可含「仅供参考，非投资建议」。
 """
 

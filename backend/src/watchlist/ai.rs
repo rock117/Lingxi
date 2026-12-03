@@ -128,6 +128,56 @@ fn normalize_trend(s: &str) -> String {
     }
 }
 
+fn lookup_rank<'a>(
+    by_sym: &'a HashMap<String, ModelRank>,
+    sym: &str,
+) -> Option<&'a ModelRank> {
+    if let Some(h) = by_sym.get(sym) {
+        return Some(h);
+    }
+    let code = sym.split('.').next().unwrap_or(sym);
+    by_sym
+        .iter()
+        .find(|(k, _)| {
+            let kcode = k.split('.').next().unwrap_or(k.as_str());
+            kcode == code || k.as_str() == code
+        })
+        .map(|(_, v)| v)
+}
+
+fn build_full_ranking(
+    symbols: &[String],
+    names: &HashMap<String, String>,
+    by_sym: &HashMap<String, ModelRank>,
+    default_reason: &str,
+) -> Vec<TrendRankItem> {
+    let mut ranking: Vec<TrendRankItem> = symbols
+        .iter()
+        .enumerate()
+        .map(|(i, sym)| {
+            let hit = lookup_rank(by_sym, sym);
+            let reason = hit
+                .and_then(|h| h.reason.as_ref())
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .unwrap_or_else(|| default_reason.to_string());
+            TrendRankItem {
+                symbol: sym.clone(),
+                name: names.get(sym).cloned().unwrap_or_default(),
+                rank: hit.and_then(|h| h.rank).unwrap_or((i + 1) as i32),
+                trend: normalize_trend(hit.and_then(|h| h.trend.as_deref()).unwrap_or("flat")),
+                score: hit.and_then(|h| h.score).unwrap_or(50).clamp(0, 100),
+                reason,
+            }
+        })
+        .collect();
+    ranking.sort_by_key(|r| r.rank);
+    for (i, r) in ranking.iter_mut().enumerate() {
+        r.rank = (i + 1) as i32;
+    }
+    ranking
+}
+
 fn parse_model(
     raw: &str,
     symbols: &[String],
@@ -140,7 +190,7 @@ fn parse_model(
             summary: "模型输出无法解析。".into(),
             bias: "unknown".into(),
             confidence: "unknown".into(),
-            ranking: Vec::new(),
+            ranking: build_full_ranking(symbols, names, &HashMap::new(), "模型未给出个股理由"),
         };
     };
 
@@ -153,27 +203,7 @@ fn parse_model(
         }
     }
 
-    let mut ranking: Vec<TrendRankItem> = symbols
-        .iter()
-        .enumerate()
-        .map(|(i, sym)| {
-            let hit = by_sym.get(sym);
-            TrendRankItem {
-                symbol: sym.clone(),
-                name: names.get(sym).cloned().unwrap_or_default(),
-                rank: hit.and_then(|h| h.rank).unwrap_or((i + 1) as i32),
-                trend: normalize_trend(hit.and_then(|h| h.trend.as_deref()).unwrap_or("flat")),
-                score: hit.and_then(|h| h.score).unwrap_or(50).clamp(0, 100),
-                reason: hit
-                    .and_then(|h| h.reason.clone())
-                    .unwrap_or_else(|| "依据不足".into()),
-            }
-        })
-        .collect();
-    ranking.sort_by_key(|r| r.rank);
-    for (i, r) in ranking.iter_mut().enumerate() {
-        r.rank = (i + 1) as i32;
-    }
+    let ranking = build_full_ranking(symbols, names, &by_sym, "模型未给出个股理由，请重新生成");
 
     let summary = m.summary.unwrap_or_default().trim().to_string();
     if summary.is_empty() {
@@ -289,9 +319,12 @@ pub async fn analyze_group_trend(
     });
 
     let system = crate::ai::prompts::watchlist_group_trend_system();
+    let sym_list = symbols.join("、");
     let user = format!(
-        "请根据下列自选分组 JSON，给出组内相对涨跌倾向排名与理由，只输出 JSON：\n{}",
-        serde_json::to_string_pretty(&payload).unwrap_or_default()
+        "本组共 {n} 只股票，必须全部进入 ranking 且每只有非空 reason。标的：{syms}\n请根据下列 JSON 输出组内相对涨跌倾向完整排名，只输出 JSON：\n{payload}",
+        n = symbols.len(),
+        syms = sym_list,
+        payload = serde_json::to_string_pretty(&payload).unwrap_or_default()
     );
 
     let insight = match ai.chat(&system, &user).await {
@@ -303,7 +336,12 @@ pub async fn analyze_group_trend(
                 summary: format!("AI 分析失败：{e}"),
                 bias: "unknown".into(),
                 confidence: "unknown".into(),
-                ranking: Vec::new(),
+                ranking: build_full_ranking(
+                    &symbols,
+                    &names,
+                    &HashMap::new(),
+                    "AI 调用失败，暂无个股解读",
+                ),
             }
         }
     };

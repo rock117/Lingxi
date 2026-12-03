@@ -203,7 +203,7 @@ struct WatchlistTrendPromptsFile {
 fn builtin_watchlist_group_trend() -> String {
     r#"你是 A 股自选分组短线分析师。只根据 stocks 的 quote/short_term 做组内相对排名；禁止编造。
 只输出 JSON：{"summary":"…","bias":"bullish|neutral|bearish","confidence":"high|medium|low","ranking":[{"symbol":"…","rank":1,"trend":"up|flat|down","score":50,"reason":"…"}]}。
-ranking 须覆盖全部标的；禁止买卖指令。"#
+必须把 stocks 每一只都写入 ranking 且每只有非空 reason；禁止买卖指令。"#
         .to_string()
 }
 
