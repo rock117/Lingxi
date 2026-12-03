@@ -7,6 +7,7 @@ mod logging;
 mod market;
 mod request_id;
 mod routes;
+mod watchlist;
 mod ws;
 
 use std::collections::HashSet;
@@ -191,6 +192,15 @@ async fn rocket() -> _ {
                 market::routes::fund_stats_meta,
                 market::routes::fund_stats_query,
                 market::routes::etf_share_groups_query,
+                watchlist::watchlist_list,
+                watchlist::watchlist_create_group,
+                watchlist::watchlist_update_group,
+                watchlist::watchlist_delete_group,
+                watchlist::watchlist_add_item,
+                watchlist::watchlist_delete_item,
+                watchlist::watchlist_reorder_groups,
+                watchlist::watchlist_reorder_items,
+                watchlist::watchlist_group_ai_trend,
                 routes::assistant::ai_status,
                 routes::assistant::sessions_list,
                 routes::assistant::sessions_get,

@@ -195,6 +195,50 @@ pub fn market_sentiment_system() -> String {
     market_sentiment_prompt().clone()
 }
 
+#[derive(Debug, Deserialize)]
+struct WatchlistTrendPromptsFile {
+    watchlist_group_trend: MarketSentimentSection,
+}
+
+fn builtin_watchlist_group_trend() -> String {
+    r#"你是 A 股自选分组短线分析师。只根据 stocks 的 quote/short_term 做组内相对排名；禁止编造。
+只输出 JSON：{"summary":"…","bias":"bullish|neutral|bearish","confidence":"high|medium|low","ranking":[{"symbol":"…","rank":1,"trend":"up|flat|down","score":50,"reason":"…"}]}。
+ranking 须覆盖全部标的；禁止买卖指令。"#
+        .to_string()
+}
+
+fn watchlist_group_trend_prompt() -> &'static String {
+    static P: OnceLock<String> = OnceLock::new();
+    P.get_or_init(|| {
+        for path in candidate_prompt_paths() {
+            if !path.is_file() {
+                continue;
+            }
+            if let Ok(raw) = std::fs::read_to_string(&path) {
+                if let Ok(f) = toml::from_str::<WatchlistTrendPromptsFile>(&raw) {
+                    let s = f.watchlist_group_trend.system.trim().to_string();
+                    if !s.is_empty() {
+                        info!(path = %path.display(), "已加载自选分组走势 AI 提示词");
+                        return s;
+                    }
+                }
+            }
+        }
+        if let Ok(f) = toml::from_str::<WatchlistTrendPromptsFile>(EMBEDDED_AI_PROMPTS) {
+            let s = f.watchlist_group_trend.system.trim().to_string();
+            if !s.is_empty() {
+                return s;
+            }
+        }
+        warn!("未找到 watchlist_group_trend 提示词，使用内置回退");
+        builtin_watchlist_group_trend()
+    })
+}
+
+pub fn watchlist_group_trend_system() -> String {
+    watchlist_group_trend_prompt().clone()
+}
+
 pub fn draft_screen_system(catalog_json: &str) -> String {
     format!(
         r#"你是 Lingxi 条件选股助手。根据用户自然语言，生成可执行的选股 expression JSON。

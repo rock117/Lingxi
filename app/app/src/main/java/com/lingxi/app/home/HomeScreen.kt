@@ -40,6 +40,7 @@ import com.lingxi.app.ui.AssistantEntryIcon
 import com.lingxi.app.viewmodel.MarketViewModel
 import com.lingxi.app.viewmodel.NotificationViewModel
 import com.lingxi.app.viewmodel.ScreenViewModel
+import com.lingxi.app.viewmodel.WatchlistViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -47,6 +48,7 @@ fun HomeScreen(
     marketViewModel: MarketViewModel,
     screenViewModel: ScreenViewModel,
     notificationViewModel: NotificationViewModel,
+    watchlistViewModel: WatchlistViewModel,
     onOpenSettings: () -> Unit,
     onOpenAssistant: (String?) -> Unit = {},
     onComposeScreen: (String?) -> Unit,
@@ -185,7 +187,13 @@ fun HomeScreen(
                 4 -> NotificationListScreen(viewModel = notificationViewModel)
                 else -> MoreTab(
                     marketViewModel = marketViewModel,
+                    watchlistViewModel = watchlistViewModel,
                     onOpenAssistant = { onOpenAssistant(null) },
+                    onOpenStock = { symbol ->
+                        screenViewModel.clearStockAnalyze()
+                        screenViewModel.loadStockAnalyze(symbol)
+                        tab = 2
+                    },
                 )
             }
         }

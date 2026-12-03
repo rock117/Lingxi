@@ -24,7 +24,16 @@ import com.lingxi.app.data.model.StockAnalyzeAi
 import com.lingxi.app.data.model.StockAnalyzeTicks
 import com.lingxi.app.data.model.StockSearchResult
 import com.lingxi.app.data.model.StrategyDef
+import com.lingxi.app.data.model.AddWatchlistItemRequest
+import com.lingxi.app.data.model.CreateWatchlistGroupRequest
+import com.lingxi.app.data.model.ReorderWatchlistGroupsRequest
+import com.lingxi.app.data.model.ReorderWatchlistItemsRequest
 import com.lingxi.app.data.model.UpdateConditionRequest
+import com.lingxi.app.data.model.UpdateWatchlistGroupRequest
+import com.lingxi.app.data.model.WatchlistGroup
+import com.lingxi.app.data.model.WatchlistGroupTrend
+import com.lingxi.app.data.model.WatchlistItem
+import com.lingxi.app.data.model.WatchlistResult
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
@@ -133,6 +142,42 @@ interface LingxiApi {
         @Query("granularity") granularity: String? = null,
         @Query("range") range: String? = null,
     ): EtfShareGroupsResult
+
+    @GET("api/watchlist")
+    suspend fun watchlist(@Query("quotes") quotes: Int = 1): WatchlistResult
+
+    @POST("api/watchlist/groups")
+    suspend fun createWatchlistGroup(@Body body: CreateWatchlistGroupRequest): WatchlistGroup
+
+    @PUT("api/watchlist/groups/{id}")
+    suspend fun updateWatchlistGroup(
+        @Path("id") id: Long,
+        @Body body: UpdateWatchlistGroupRequest,
+    ): WatchlistGroup
+
+    @DELETE("api/watchlist/groups/{id}")
+    suspend fun deleteWatchlistGroup(@Path("id") id: Long)
+
+    @POST("api/watchlist/groups/{id}/items")
+    suspend fun addWatchlistItem(
+        @Path("id") id: Long,
+        @Body body: AddWatchlistItemRequest,
+    ): WatchlistItem
+
+    @DELETE("api/watchlist/items/{id}")
+    suspend fun deleteWatchlistItem(@Path("id") id: Long)
+
+    @POST("api/watchlist/groups/reorder")
+    suspend fun reorderWatchlistGroups(@Body body: ReorderWatchlistGroupsRequest)
+
+    @POST("api/watchlist/items/reorder")
+    suspend fun reorderWatchlistItems(@Body body: ReorderWatchlistItemsRequest)
+
+    @GET("api/watchlist/groups/{id}/ai/trend")
+    suspend fun watchlistGroupTrend(
+        @Path("id") id: Long,
+        @Query("force") force: Boolean = false,
+    ): WatchlistGroupTrend
 
     @GET("api/notifications")
     suspend fun listNotifications(

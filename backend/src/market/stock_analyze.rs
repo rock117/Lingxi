@@ -1828,3 +1828,56 @@ fn build_short_term(all_bars: &[StockAnalyzeBar], last_price: Option<f64>) -> Sh
     }
 }
 
+/// 自选分组 AI 用：短线事实摘要（无 bars / swing / ai，减小 payload）。
+pub async fn short_term_facts_compact(
+    db: &DatabaseConnection,
+    symbol: &str,
+) -> anyhow::Result<serde_json::Value> {
+    let symbol = symbol.trim();
+    if symbol.is_empty() || symbol.len() > 32 {
+        anyhow::bail!("symbol 无效");
+    }
+    let bars_raw = data_source::load_stock_recent_klines(db, symbol, SWING_LOOKBACK_DAYS).await?;
+    let all_bars: Vec<StockAnalyzeBar> = bars_raw
+        .iter()
+        .map(|b| StockAnalyzeBar {
+            date: b.date.clone(),
+            open: b.open,
+            high: b.high,
+            low: b.low,
+            close: b.close_price,
+            change_pct: b.change_pct,
+            amount: b.amount,
+        })
+        .collect();
+    let last_price = all_bars.last().map(|b| b.close);
+    let st = build_short_term(&all_bars, last_price);
+    Ok(serde_json::json!({
+        "change_5d_pct": st.change_5d_pct,
+        "change_10d_pct": st.change_10d_pct,
+        "change_20d_pct": st.change_20d_pct,
+        "ma5": st.ma5,
+        "ma10": st.ma10,
+        "ma20": st.ma20,
+        "amount_vs_5d_avg": st.amount_vs_5d_avg,
+        "price_vs_ma5_pct": st.price_vs_ma5_pct,
+        "price_vs_ma10_pct": st.price_vs_ma10_pct,
+        "price_vs_ma20_pct": st.price_vs_ma20_pct,
+        "ma_alignment": st.ma_alignment,
+        "near_high_20d": st.near_high_20d,
+        "near_low_20d": st.near_low_20d,
+        "dist_to_high_pct": st.dist_to_high_pct,
+        "dist_to_low_pct": st.dist_to_low_pct,
+        "volume_label": st.volume_label,
+        "rsi14": st.rsi14,
+        "rsi_zone": st.rsi_zone,
+        "rsi_delta_5": st.rsi_delta_5,
+        "rsi_days_ob": st.rsi_days_ob,
+        "rsi_days_os": st.rsi_days_os,
+        "rsi_crossed_oversold": st.rsi_crossed_oversold,
+        "rsi_crossed_overbought": st.rsi_crossed_overbought,
+        "labels": st.labels,
+        "swing_summary": st.swing.as_ref().map(|s| s.summary.clone()),
+    }))
+}
+

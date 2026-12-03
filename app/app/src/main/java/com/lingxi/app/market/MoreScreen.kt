@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Assessment
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -31,9 +32,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.lingxi.app.ui.AssistantEntryIcon
 import com.lingxi.app.viewmodel.MarketViewModel
+import com.lingxi.app.viewmodel.WatchlistViewModel
 
 private enum class MoreDest {
     Menu,
+    Watchlist,
     FundStats,
     EtfShare,
 }
@@ -41,16 +44,26 @@ private enum class MoreDest {
 @Composable
 fun MoreTab(
     marketViewModel: MarketViewModel,
+    watchlistViewModel: WatchlistViewModel,
     onOpenAssistant: () -> Unit = {},
+    onOpenStock: (String) -> Unit = {},
 ) {
     var dest by rememberSaveable { mutableStateOf(MoreDest.Menu) }
 
     when (dest) {
         MoreDest.Menu -> MoreMenuScreen(
+            onWatchlist = { dest = MoreDest.Watchlist },
             onFundStats = { dest = MoreDest.FundStats },
             onEtfShare = { dest = MoreDest.EtfShare },
             onAssistant = onOpenAssistant,
         )
+        MoreDest.Watchlist -> Column(modifier = Modifier.fillMaxSize()) {
+            MoreSubHeader(title = "自选股", onBack = { dest = MoreDest.Menu })
+            WatchlistScreen(
+                viewModel = watchlistViewModel,
+                onOpenStock = onOpenStock,
+            )
+        }
         MoreDest.FundStats -> Column(modifier = Modifier.fillMaxSize()) {
             MoreSubHeader(title = "A股财报统计", onBack = { dest = MoreDest.Menu })
             FundStatsScreen(viewModel = marketViewModel)
@@ -79,6 +92,7 @@ private fun MoreSubHeader(title: String, onBack: () -> Unit) {
 
 @Composable
 private fun MoreMenuScreen(
+    onWatchlist: () -> Unit,
     onFundStats: () -> Unit,
     onEtfShare: () -> Unit,
     onAssistant: () -> Unit,
@@ -110,6 +124,20 @@ private fun MoreMenuScreen(
             title = "智能助手",
             subtitle = "金融问答 · 多轮对话",
             onClick = onAssistant,
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        MoreMenuRow(
+            icon = {
+                Icon(
+                    Icons.Default.Star,
+                    contentDescription = null,
+                    modifier = Modifier.size(28.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+            title = "自选股",
+            subtitle = "分组管理 · 现价涨跌 · 走势 AI",
+            onClick = onWatchlist,
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
         MoreMenuRow(

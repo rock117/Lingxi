@@ -31,6 +31,7 @@ import com.lingxi.app.viewmodel.MarketViewModel
 import com.lingxi.app.viewmodel.NotificationViewModel
 import com.lingxi.app.viewmodel.ScreenViewModel
 import com.lingxi.app.viewmodel.SettingsViewModel
+import com.lingxi.app.viewmodel.WatchlistViewModel
 
 class MainActivity : ComponentActivity() {
     private val marketViewModel: MarketViewModel by viewModels()
@@ -38,6 +39,7 @@ class MainActivity : ComponentActivity() {
     private val notificationViewModel: NotificationViewModel by viewModels()
     private val settingsViewModel: SettingsViewModel by viewModels()
     private val assistantViewModel: AssistantViewModel by viewModels()
+    private val watchlistViewModel: WatchlistViewModel by viewModels()
 
     private val requestNotificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -61,6 +63,7 @@ class MainActivity : ComponentActivity() {
                     notificationViewModel = notificationViewModel,
                     settingsViewModel = settingsViewModel,
                     assistantViewModel = assistantViewModel,
+                    watchlistViewModel = watchlistViewModel,
                 )
             }
         }
@@ -95,6 +98,7 @@ private fun LingxiNav(
     notificationViewModel: NotificationViewModel,
     settingsViewModel: SettingsViewModel,
     assistantViewModel: AssistantViewModel,
+    watchlistViewModel: WatchlistViewModel,
 ) {
     val navController = rememberNavController()
 
@@ -104,6 +108,7 @@ private fun LingxiNav(
                 marketViewModel = marketViewModel,
                 screenViewModel = screenViewModel,
                 notificationViewModel = notificationViewModel,
+                watchlistViewModel = watchlistViewModel,
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenAssistant = { prefill ->
                     navController.navigate(Routes.assistant(prefill))
