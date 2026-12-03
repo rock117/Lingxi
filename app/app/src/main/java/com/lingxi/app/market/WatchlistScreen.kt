@@ -164,63 +164,72 @@ fun WatchlistScreen(
             }
 
             val gid = ui.selectedGroupId
-            if (gid != null) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TextButton(
-                        onClick = { viewModel.loadTrend(force = false) },
-                        enabled = !ui.trendLoading,
-                    ) {
-                        Text(if (ui.trendLoading) "分析中…" else "走势分析")
-                    }
-                    if (ui.trend?.ai?.status == "ready" || ui.trend?.ai?.status == "error") {
-                        TextButton(
-                            onClick = { viewModel.loadTrend(force = true) },
-                            enabled = !ui.trendLoading,
-                        ) { Text("重新生成") }
-                    }
-                }
-                ui.trend?.let { t ->
-                    TrendPanel(
-                        summary = t.ai.summary,
-                        bias = t.ai.bias,
-                        confidence = t.ai.confidence,
-                        ranking = t.ai.ranking,
-                        aiModel = t.aiModel,
-                    )
-                }
-            }
-
             val listItems = viewModel.visibleItems()
-            if (listItems.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(24.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        "暂无股票，点右上角 + 添加",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+
+            LazyColumn(modifier = Modifier.weight(1f)) {
+                if (gid != null) {
+                    item(key = "trend-actions") {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            TextButton(
+                                onClick = { viewModel.loadTrend(force = false) },
+                                enabled = !ui.trendLoading,
+                            ) {
+                                Text(if (ui.trendLoading) "分析中…" else "走势分析")
+                            }
+                            if (ui.trend?.ai?.status == "ready" || ui.trend?.ai?.status == "error") {
+                                TextButton(
+                                    onClick = { viewModel.loadTrend(force = true) },
+                                    enabled = !ui.trendLoading,
+                                ) { Text("重新生成") }
+                            }
+                        }
+                    }
+                    ui.trend?.let { trend ->
+                        item(key = "trend-panel") {
+                            TrendPanel(
+                                summary = trend.ai.summary,
+                                bias = trend.ai.bias,
+                                confidence = trend.ai.confidence,
+                                ranking = trend.ai.ranking,
+                                aiModel = trend.aiModel,
+                            )
+                        }
+                    }
                 }
-            } else {
-                LazyColumn(modifier = Modifier.fillMaxSize()) {
-                    items(listItems, key = { "${it.id}-${it.symbol}" }) { item ->
+
+                if (listItems.isEmpty()) {
+                    item(key = "empty") {
+                        Text(
+                            "暂无股票，点右上角 + 添加",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(24.dp),
+                        )
+                    }
+                } else {
+                    item(key = "list-title") {
+                        Text(
+                            "标的列表",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+                        )
+                    }
+                    items(listItems, key = { "row-${it.id}-${it.symbol}" }) { item ->
                         WatchlistRow(
                             item = item,
-                            showDelete = gid != null,
+                            showDelete = false,
                             onOpen = { onOpenStock(item.symbol) },
-                            onDelete = { viewModel.deleteItem(item.id) },
+                            onDelete = {},
                         )
                         HorizontalDivider(
                             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
                         )
                     }
-                    item { Spacer(modifier = Modifier.height(24.dp)) }
                 }
+                item(key = "bottom-pad") { Spacer(modifier = Modifier.height(24.dp)) }
             }
         }
     }
